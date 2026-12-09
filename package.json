@@ -1,0 +1,6 @@
+{
+  "name": "pocket-master-tone-ai",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}

@@ -1,0 +1,36 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Tests (protocol captures, simulated pedal, Tone AI)
+        run: node --test tests/*.test.js
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Amp-capture converter matches the reference outputs
+        run: javac -d /tmp/t app/src/main/java/app/pocketmaster/tone/NamToClo.java tests/java/NamToCloTest.java && java -cp /tmp/t NamToCloTest tests/fixtures/nam app/src/main/assets/nam/reference_di_44100.f32
+      - name: Build
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - name: Name the APK
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          cp app/build/outputs/apk/release/app-release.apk "PocketMaster-ToneAI-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketMaster-ToneAI-apk
+          path: PocketMaster-ToneAI-*.apk
+      # A tag like v1.7.0 publishes a release; the app's "Check for updates" finds it.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" PocketMaster-ToneAI-*.apk --title "Tone AI ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md

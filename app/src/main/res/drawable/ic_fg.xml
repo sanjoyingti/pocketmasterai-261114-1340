@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An amp knob pointing to "2 o'clock" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#F6A623" android:strokeWidth="5"
+        android:pathData="M54,54m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+    <path android:fillColor="#00000000" android:strokeColor="#F6A623" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M54,54L66,40" />
+    <path android:fillColor="#F6A623" android:pathData="M54,54m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#00000000" android:strokeColor="#6F6962" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M30,76L26,80M54,24L54,19M78,76L82,80M24,50L19,49M84,50L89,49M36,30L33,26M72,30L75,26" />
+</vector>
