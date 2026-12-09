@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main]
+    branches: [main, tone-ai]
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -29,8 +29,14 @@ jobs:
         with:
           name: PocketMaster-ToneAI-apk
           path: PocketMaster-ToneAI-*.apk
-      # A tag like v1.7.0 publishes a release; the app's "Check for updates" finds it.
+      # Each new versionName pushed to the tone-ai branch (or a v* tag) is published as a release;
+      # the app's "Check for updates" finds it. Already-published versions are left alone.
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.ref == 'refs/heads/tone-ai' || startsWith(github.ref, 'refs/tags/v')
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" PocketMaster-ToneAI-*.apk --title "Tone AI ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V already published"; exit 0; fi
+          git archive --format=zip -o "PocketMaster-ToneAI-$V-source.zip" HEAD
+          gh release create "v$V" "PocketMaster-ToneAI-$V.apk" "PocketMaster-ToneAI-$V-source.zip" \
+            --target "$GITHUB_SHA" --title "Tone AI $V" --notes-file CHANGELOG.md --latest=false

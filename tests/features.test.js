@@ -183,12 +183,15 @@ test('update checks: version order, release parsing, repo names', async () => {
   assert.strictEqual(UPD.cleanRepo('https://github.com/me/app.git'), 'me/app');
   assert.strictEqual(UPD.cleanRepo('rubbish'), '');
   const rel = { tag_name: 'v1.7.0', body: 'New stuff', html_url: 'https://github.com/x/y/releases/v1.7.0', assets: [{ name: 'notes.txt' }, { name: 'PocketMaster-ToneAI-1.7.0.apk', size: 123, browser_download_url: 'https://github.com/x/y/releases/download/v1.7.0/a.apk' }] };
-  const http = async (req) => { assert.ok(/repos\/x\/y\/releases\/latest$/.test(req.url)); return { status: 200, text: JSON.stringify(rel) }; };
+  const other = { tag_name: 'build-14', assets: [{ name: 'app-release.apk', size: 9, browser_download_url: 'https://x/other.apk' }] };
+  const http = async (req) => { assert.ok(/repos\/x\/y\/releases\?per_page=30$/.test(req.url)); return { status: 200, text: JSON.stringify([other, rel, Object.assign({}, rel, { tag_name: 'v1.5.0' })]) }; };
   const r = await UPD.check(http, 'x/y', '1.6.0');
   assert.strictEqual(r.status, 'newer'); assert.strictEqual(r.release.version, '1.7.0'); assert.strictEqual(r.release.size, 123);
   assert.strictEqual((await UPD.check(http, 'x/y', '1.7.0')).status, 'current');
   assert.strictEqual((await UPD.check(async () => ({ status: 404, text: '' }), '', '1.6.0')).status, 'none');
   assert.strictEqual(UPD.parseRelease({ tag_name: 'v2', assets: [] }), null);
+  assert.strictEqual(UPD.parseRelease(other), null);
+  assert.strictEqual((await UPD.check(async () => ({ status: 200, text: JSON.stringify([other]) }), 'x/y', '1.6.0')).status, 'none');
   assert.strictEqual(UPD.parseRelease(Object.assign({}, rel, { prerelease: true })), null);
 });
 

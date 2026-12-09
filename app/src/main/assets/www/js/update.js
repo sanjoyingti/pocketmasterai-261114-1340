@@ -19,7 +19,8 @@
   /** GitHub release JSON -> {version, notes, url, size, name, page, date} or null (no APK). */
   function parseRelease(rel) {
     if (!rel || rel.draft || rel.prerelease) return null;
-    var apk = (rel.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+    // the repo can hold other apps' releases too: only Tone AI APKs count
+    var apk = (rel.assets || []).filter(function (a) { return /ToneAI.*\.apk$/i.test(a.name); })[0];
     if (!apk) return null;
     return { version: String(rel.tag_name || rel.name || '').replace(/^v/i, ''), notes: String(rel.body || '').trim().slice(0, 3000),
       url: apk.browser_download_url, size: apk.size || 0, name: apk.name, page: rel.html_url, date: rel.published_at };
@@ -27,11 +28,15 @@
   /** -> {status:'newer'|'current'|'none', release, current} */
   async function check(http, repo, current) {
     repo = cleanRepo(repo) || DEFAULT_REPO;
-    var r = await http({ url: 'https://api.github.com/repos/' + repo + '/releases/latest', headers: { accept: 'application/vnd.github+json', 'user-agent': 'PocketMasterToneAI' }, timeout: 20000 });
+    var r = await http({ url: 'https://api.github.com/repos/' + repo + '/releases?per_page=30', headers: { accept: 'application/vnd.github+json', 'user-agent': 'PocketMasterToneAI' }, timeout: 20000 });
     if (r.status === 404) return { status: 'none', current: current };
     if (r.status === 403 || r.status === 429) throw new Error('GitHub is busy (rate limit). Try again in a few minutes.');
     if (r.status !== 200) throw new Error('Could not check for updates (' + r.status + ').');
-    var rel = parseRelease(JSON.parse(r.text));
+    var list = JSON.parse(r.text), rel = null;
+    (Array.isArray(list) ? list : [list]).forEach(function (x) {
+      var p = parseRelease(x);
+      if (p && /^\d+(\.\d+)*$/.test(p.version) && (!rel || compare(p.version, rel.version) > 0)) rel = p;
+    });
     if (!rel) return { status: 'none', current: current };
     return { status: compare(rel.version, current) > 0 ? 'newer' : 'current', release: rel, current: current };
   }
