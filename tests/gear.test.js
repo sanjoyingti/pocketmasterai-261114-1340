@@ -127,7 +127,7 @@ test('AI without TONE3000 gets no gear section and a gear request is refused pol
 const Community = require(path.join(JS, 'community.js'));
 test('community captures: only full-rig files, pinned list offline, AI can use them without TONE3000', async () => {
   const fs = require('fs');
-  const names = fs.readFileSync('/home/claude/scratch/nam_tree.txt', 'utf8').trim().split('\n');
+  const names = fs.readFileSync(require('path').join(__dirname, 'fixtures', 'nam_tree.txt'), 'utf8').trim().split('\n');
   const rigs = Community.fullRig(names);
   assert.strictEqual(rigs.length, 9);
   assert.ok(rigs.every((n) => /Cab/.test(n)));
